@@ -1,8 +1,9 @@
 # sgsafety Mobile — Singapore Public Safety & AED Response App (Flutter)
 
-A modern cross-platform **Flutter 3 (Android · iOS · Web)** rewrite of the NTU CZ2006 Singapore Public Safety mobile app — built with **FVM**, **GetX**, **Material 3**, and **OpenStreetMap (`flutter_map`)**.
+A modern cross-platform **Flutter 3 (Android · iOS · Web)** rewrite of the original NTU CZ2006 Android app ([`zijian99/cz2006-group-project-sgsafety-mobile`](https://github.com/zijian99/cz2006-group-project-sgsafety-mobile)) — built with **FVM**, **GetX**, **Material 3**, and **OpenStreetMap (`flutter_map`)**.
 
-Companion to the web landing page and responder workbench at [`zijian99/sgsafety-next`](https://github.com/zijian99/sgsafety-next).
+- **Former Project (2022 Android Kotlin)**: [`zijian99/cz2006-group-project-sgsafety-mobile`](https://github.com/zijian99/cz2006-group-project-sgsafety-mobile)
+- **Web Companion & Responder Workbench**: [`zijian99/sgsafety-next`](https://github.com/zijian99/sgsafety-next)
 
 ---
 
