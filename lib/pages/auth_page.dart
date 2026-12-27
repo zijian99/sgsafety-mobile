@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sgsafety_mobile/controllers/app_controller.dart';
 import 'package:sgsafety_mobile/theme/app_theme.dart';
 
-/// 还原原版 LoginActivity + Register + ForgetPasswordActivity，配初音水蓝清爽视觉与一键 Demo 登入
+/// 极简清爽登录 / 注册 / 找回密码页，采用柔灰填充输入框与滑动胶囊切换器
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
@@ -90,30 +90,35 @@ class _AuthPageState extends State<AuthPage> {
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(ctx).bottom + 24),
+          padding: EdgeInsets.fromLTRB(22, 22, 22, MediaQuery.viewInsetsOf(ctx).bottom + 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
                 'Reset Password',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
               ),
               const SizedBox(height: 6),
               const Text(
                 'Enter your registered email and we will send a recovery link.',
                 style: TextStyle(fontSize: 13, color: AppColors.muted),
               ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: resetCtrl,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: 'Email Address',
-                  errorText: sheetErr,
+              const SizedBox(height: 16),
+              _LabeledField(
+                label: 'Email Address',
+                child: TextField(
+                  controller: resetCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                  decoration: InputDecoration(
+                    hintText: 'volunteer@sgsafety.sg',
+                    errorText: sheetErr,
+                    prefixIcon: const Icon(Icons.mail_outline_rounded, size: 18),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
@@ -146,38 +151,40 @@ class _AuthPageState extends State<AuthPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFE7FAFD), Color(0xFFF5FCFE), Colors.white],
+            stops: [0.0, 0.28, 1.0],
+            colors: [Color(0xFFF0FCFE), Colors.white, Colors.white],
           ),
         ),
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
             children: [
-              // 顶部品牌与漂浮欢迎 Chibi
+              // 顶部品牌标识
               Row(
                 children: [
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [AppColors.miku300, AppColors.miku600],
                       ),
-                      borderRadius: BorderRadius.circular(11),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 20),
+                    child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 18),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 9),
                   const Text(
                     'sgsafety',
                     style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.ink,
                       letterSpacing: -0.4,
                     ),
@@ -185,8 +192,9 @@ class _AuthPageState extends State<AuthPage> {
                 ],
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
+              // 标题区 + 轻盈插画
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -195,192 +203,227 @@ class _AuthPageState extends State<AuthPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _isRegister ? 'Join the 400m network' : 'Welcome back',
+                          _isRegister ? 'Create account' : 'Welcome back',
                           style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w800,
                             color: AppColors.ink,
-                            letterSpacing: -0.4,
+                            letterSpacing: -0.5,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _isRegister
-                              ? 'Register your volunteer profile and CPR readiness in seconds.'
-                              : 'Sign in for Singapore AED radar, 400m alerts & CPR tools.',
+                              ? 'Join Singapore 400m AED & CPR volunteers.'
+                              : 'Sign in for AED radar, 400m alerts & CPR tools.',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.muted,
-                            height: 1.4,
+                            height: 1.45,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Image.asset(AppAssets.authWelcome, height: 112, fit: BoxFit.contain),
+                  const SizedBox(width: 10),
+                  Image.asset(AppAssets.authWelcome, height: 96, fit: BoxFit.contain),
                 ],
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 22),
 
-              // Sign In / Create Account 切换胶囊
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Sign In')),
-                    ButtonSegment(value: true, label: Text('Create Account')),
+              // 滑动胶囊切换器（替换默认带灰框的 SegmentedButton）
+              _AuthModeTabs(
+                isRegister: _isRegister,
+                onChanged: (next) => setState(() {
+                  _isRegister = next;
+                  _error = null;
+                }),
+              ),
+
+              const SizedBox(height: 22),
+
+              // 表单本体（去掉双层外框，顶部清晰标签 + 柔灰填充输入）
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                child: Column(
+                  key: ValueKey(_isRegister),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_isRegister) ...[
+                      _LabeledField(
+                        label: 'Full Name',
+                        child: TextField(
+                          controller: _nameCtrl,
+                          textInputAction: TextInputAction.next,
+                          style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                          decoration: const InputDecoration(
+                            hintText: 'Wei Ming Tan',
+                            prefixIcon: Icon(Icons.person_outline_rounded, size: 18),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    _LabeledField(
+                      label: 'Email',
+                      child: TextField(
+                        controller: _emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                        decoration: const InputDecoration(
+                          hintText: 'volunteer@sgsafety.sg',
+                          prefixIcon: Icon(Icons.mail_outline_rounded, size: 18),
+                        ),
+                      ),
+                    ),
+                    if (_isRegister) ...[
+                      const SizedBox(height: 14),
+                      _LabeledField(
+                        label: 'SG Mobile Number',
+                        child: TextField(
+                          controller: _phoneCtrl,
+                          keyboardType: TextInputType.phone,
+                          maxLength: 8,
+                          textInputAction: TextInputAction.next,
+                          style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                          decoration: const InputDecoration(
+                            counterText: '',
+                            prefixText: '+65 ',
+                            prefixStyle: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink,
+                            ),
+                            hintText: '91234567',
+                            prefixIcon: Icon(Icons.phone_android_rounded, size: 18),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    _LabeledField(
+                      label: _isRegister ? 'Password (8+ characters)' : 'Password',
+                      trailing: !_isRegister
+                          ? GestureDetector(
+                              onTap: _openForgotPasswordSheet,
+                              child: const Text(
+                                'Forgot?',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.miku700,
+                                ),
+                              ),
+                            )
+                          : null,
+                      child: TextField(
+                        controller: _pwdCtrl,
+                        obscureText: _obscurePwd,
+                        maxLength: 128,
+                        style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: 'Enter your password',
+                          prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(() => _obscurePwd = !_obscurePwd),
+                            icon: Icon(
+                              _obscurePwd
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_isRegister) ...[
+                      const SizedBox(height: 14),
+                      _LabeledField(
+                        label: 'Confirm Password',
+                        child: TextField(
+                          controller: _confirmCtrl,
+                          obscureText: _obscurePwd,
+                          maxLength: 128,
+                          style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                          decoration: const InputDecoration(
+                            counterText: '',
+                            hintText: 'Re-enter your password',
+                            prefixIcon: Icon(Icons.lock_reset_rounded, size: 18),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    if (_error != null) ...[
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF1F4),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFFCDD9)),
+                        ),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.emergencyDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: FilledButton(
+                        onPressed: _submitting ? null : _submit,
+                        child: Text(
+                          _submitting
+                              ? 'Please wait…'
+                              : (_isRegister ? 'Create Account' : 'Sign In'),
+                        ),
+                      ),
+                    ),
                   ],
-                  selected: {_isRegister},
-                  onSelectionChanged: (sel) => setState(() {
-                    _isRegister = sel.first;
-                    _error = null;
-                  }),
                 ),
+              ),
+
+              const SizedBox(height: 22),
+
+              // 分割线 + 零门槛 Demo 快捷入口
+              const Row(
+                children: [
+                  Expanded(child: Divider(color: Color(0xFFE2EBF0))),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'or try demo',
+                      style: TextStyle(fontSize: 12, color: AppColors.subtle),
+                    ),
+                  ),
+                  Expanded(child: Divider(color: Color(0xFFE2EBF0))),
+                ],
               ),
 
               const SizedBox(height: 16),
 
-              // 表单卡片
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: Column(
-                      key: ValueKey(_isRegister),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_isRegister) ...[
-                          TextField(
-                            controller: _nameCtrl,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Full Name',
-                              prefixIcon: Icon(Icons.person_outline_rounded),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        TextField(
-                          controller: _emailCtrl,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Email Address',
-                            hintText: 'volunteer@sgsafety.sg',
-                            prefixIcon: Icon(Icons.mail_outline_rounded),
-                          ),
-                        ),
-                        if (_isRegister) ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _phoneCtrl,
-                            keyboardType: TextInputType.phone,
-                            maxLength: 8,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              counterText: '',
-                              prefixText: '+65 ',
-                              labelText: 'SG Mobile Number',
-                              prefixIcon: Icon(Icons.phone_android_rounded),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _pwdCtrl,
-                          obscureText: _obscurePwd,
-                          maxLength: 128,
-                          decoration: InputDecoration(
-                            counterText: '',
-                            labelText: _isRegister ? 'Password (8+ chars)' : 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(() => _obscurePwd = !_obscurePwd),
-                              icon: Icon(
-                                _obscurePwd
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (_isRegister) ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _confirmCtrl,
-                            obscureText: _obscurePwd,
-                            maxLength: 128,
-                            decoration: const InputDecoration(
-                              counterText: '',
-                              labelText: 'Confirm Password',
-                              prefixIcon: Icon(Icons.lock_reset_rounded),
-                            ),
-                          ),
-                        ],
-                        if (!_isRegister) ...[
-                          const SizedBox(height: 4),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: _openForgotPasswordSheet,
-                              child: const Text(
-                                'Forgot password?',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ),
-                        ] else
-                          const SizedBox(height: 14),
-                        if (_error != null) ...[
-                          Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF1F4),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFFFCDD9)),
-                            ),
-                            child: Text(
-                              _error!,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.emergencyDark,
-                              ),
-                            ),
-                          ),
-                        ],
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _submitting ? null : _submit,
-                            child: Text(
-                              _submitting
-                                  ? 'Please wait…'
-                                  : (_isRegister ? 'Create Volunteer Account' : 'Sign In'),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              // 零门槛体验：一键填入 Demo 凭证或直接以 Demo 志愿者进入
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _autoFillDemo,
-                      icon: const Icon(Icons.auto_fix_high_rounded, size: 17),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFDCE7EE)),
+                        foregroundColor: AppColors.ink,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      icon: const Icon(Icons.auto_fix_high_rounded, size: 16, color: AppColors.muted),
                       label: const Text('Auto-fill Demo'),
                     ),
                   ),
@@ -388,22 +431,149 @@ class _AuthPageState extends State<AuthPage> {
                   Expanded(
                     child: FilledButton.tonalIcon(
                       onPressed: controller.signInAsDemo,
-                      icon: const Icon(Icons.bolt_rounded, size: 17),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.miku50,
+                        foregroundColor: AppColors.miku700,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      icon: const Icon(Icons.bolt_rounded, size: 16),
                       label: const Text('Quick Enter'),
                     ),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               const Text(
-                'Demo credentials stay stored locally on device. For real emergencies in Singapore, dial 995 (SCDF) or 999 (SPF).',
+                'Demo session stays local on device. For real emergencies in Singapore, dial 995 (SCDF) or 999 (SPF).',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, color: AppColors.subtle, height: 1.4),
+                style: TextStyle(fontSize: 11, color: AppColors.subtle, height: 1.45),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LabeledField extends StatelessWidget {
+  final String label;
+  final Widget? trailing;
+  final Widget child;
+
+  const _LabeledField({
+    required this.label,
+    required this.child,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+            if (trailing != null) trailing!,
+          ],
+        ),
+        const SizedBox(height: 6),
+        child,
+      ],
+    );
+  }
+}
+
+class _AuthModeTabs extends StatelessWidget {
+  final bool isRegister;
+  final ValueChanged<bool> onChanged;
+
+  const _AuthModeTabs({
+    required this.isRegister,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEDF4F7),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: isRegister ? Alignment.centerRight : Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x120F172A),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(false),
+                  child: Center(
+                    child: Text(
+                      'Sign In',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: !isRegister ? AppColors.ink : AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(true),
+                  child: Center(
+                    child: Text(
+                      'Create Account',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: isRegister ? AppColors.ink : AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

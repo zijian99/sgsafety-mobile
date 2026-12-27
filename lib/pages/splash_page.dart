@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:sgsafety_mobile/theme/app_theme.dart';
 
-/// 丝滑启动开场页（对应原版 CheckLoginStatusActivity，完成品牌入场动效后切入登录页或主页）
+/// 极简启动开场页：纯白画布 + 品牌标志轻柔淡入上浮，还原原版 CheckLoginStatusActivity 的利落节奏
 class SplashPage extends StatefulWidget {
   final VoidCallback onFinished;
 
@@ -16,7 +16,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateMixin {
   late final AnimationController _anim;
   late final Animation<double> _fade;
-  late final Animation<double> _scale;
+  late final Animation<Offset> _slide;
   Timer? _doneTimer;
 
   @override
@@ -24,13 +24,15 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     super.initState();
     _anim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 460),
     )..forward();
     _fade = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic);
-    _scale = Tween<double>(begin: 0.9, end: 1.0).animate(
-      CurvedAnimation(parent: _anim, curve: Curves.easeOutBack),
-    );
-    _doneTimer = Timer(const Duration(milliseconds: 1150), () {
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.08),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic));
+
+    _doneTimer = Timer(const Duration(milliseconds: 880), () {
       if (mounted) widget.onFinished();
     });
   }
@@ -45,80 +47,69 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFE3FAFD), Color(0xFFF5FCFE), Colors.white],
-          ),
-        ),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fade,
-            child: ScaleTransition(
-              scale: _scale,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 82,
-                    height: 82,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.miku300, AppColors.miku600],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x4422C4D8),
-                          blurRadius: 28,
-                          offset: Offset(0, 12),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const Spacer(),
+            FadeTransition(
+              opacity: _fade,
+              child: SlideTransition(
+                position: _slide,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppColors.miku300, AppColors.miku600],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                      ],
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x2A22C4D8),
+                            blurRadius: 20,
+                            offset: Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 34),
                     ),
-                    child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 42),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'sgsafety',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.8,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Singapore AED & 400m Community Response',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  Image.asset(AppAssets.heroResponder, height: 165, fit: BoxFit.contain),
-                  const SizedBox(height: 30),
-                  const SizedBox(
-                    width: 110,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.all(Radius.circular(99)),
-                      child: LinearProgressIndicator(
-                        minHeight: 4,
-                        backgroundColor: AppColors.miku100,
-                        color: AppColors.miku500,
+                    const SizedBox(height: 16),
+                    const Text(
+                      'sgsafety',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                        color: AppColors.ink,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
+            const Spacer(),
+            FadeTransition(
+              opacity: _fade,
+              child: const Padding(
+                padding: EdgeInsets.only(bottom: 24),
+                child: Text(
+                  'Singapore Public Safety',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.2,
+                    color: AppColors.subtle,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -75,21 +75,48 @@ ThemeData buildSgSafetyTheme({bool highContrast = false}) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      fillColor: highContrast ? Colors.white : const Color(0xFFF3F7F9),
+      isDense: false,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      hintStyle: const TextStyle(
+        color: AppColors.subtle,
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+      ),
+      labelStyle: const TextStyle(
+        color: AppColors.muted,
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+      ),
+      floatingLabelStyle: const TextStyle(
+        color: AppColors.miku700,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+      prefixIconColor: AppColors.subtle,
+      suffixIconColor: AppColors.subtle,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.miku200),
+        borderSide: const BorderSide(color: Color(0xFFE2EBF0)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(
-          color: highContrast ? AppColors.ink : AppColors.miku200,
+          color: highContrast ? AppColors.ink : const Color(0xFFE2EBF0),
+          width: highContrast ? 1.5 : 1,
         ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.miku500, width: 1.6),
+        borderSide: const BorderSide(color: AppColors.miku500, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.emergencyCoral, width: 1.2),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.emergencyCoral, width: 1.5),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
