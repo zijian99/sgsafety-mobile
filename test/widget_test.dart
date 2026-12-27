@@ -18,6 +18,23 @@ void main() {
     Get.reset();
   });
 
+  testWidgets('SplashPage centers brand mark horizontally', (tester) async {
+    tester.view.physicalSize = const Size(412, 892);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const SgSafetyMobileApp(skipSplash: false));
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final center = tester.getCenter(find.text('sgsafety'));
+    expect(center.dx, closeTo(206.0, 1.0));
+
+    await tester.pump(const Duration(milliseconds: 900));
+  });
+
   testWidgets('supports Auth quick sign-in and full 2-leg AED relay flow', (tester) async {
     tester.view.physicalSize = const Size(412, 892);
     tester.view.devicePixelRatio = 1.0;

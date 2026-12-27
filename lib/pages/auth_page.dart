@@ -162,8 +162,11 @@ class _AuthPageState extends State<AuthPage> {
           ),
         ),
         child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
             children: [
               // 顶部品牌标识
               Row(
@@ -452,6 +455,8 @@ class _AuthPageState extends State<AuthPage> {
             ],
           ),
         ),
+      ),
+    ),
       ),
     );
   }

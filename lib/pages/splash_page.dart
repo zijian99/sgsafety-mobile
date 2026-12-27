@@ -49,67 +49,70 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Column(
-          children: [
-            const Spacer(),
-            FadeTransition(
-              opacity: _fade,
-              child: SlideTransition(
-                position: _slide,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppColors.miku300, AppColors.miku600],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x2A22C4D8),
-                            blurRadius: 20,
-                            offset: Offset(0, 8),
+        child: SizedBox.expand(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Spacer(),
+              FadeTransition(
+                opacity: _fade,
+                child: SlideTransition(
+                  position: _slide,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppColors.miku300, AppColors.miku600],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        ],
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x2A22C4D8),
+                              blurRadius: 20,
+                              offset: Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 34),
                       ),
-                      child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 34),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'sgsafety',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.6,
-                        color: AppColors.ink,
+                      const SizedBox(height: 16),
+                      const Text(
+                        'sgsafety',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
+                          color: AppColors.ink,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Spacer(),
-            FadeTransition(
-              opacity: _fade,
-              child: const Padding(
-                padding: EdgeInsets.only(bottom: 24),
-                child: Text(
-                  'Singapore Public Safety',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.2,
-                    color: AppColors.subtle,
+                    ],
                   ),
                 ),
               ),
-            ),
-          ],
+              const Spacer(),
+              FadeTransition(
+                opacity: _fade,
+                child: const Padding(
+                  padding: EdgeInsets.only(bottom: 24),
+                  child: Text(
+                    'Singapore Public Safety',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.2,
+                      color: AppColors.subtle,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
