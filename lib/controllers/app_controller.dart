@@ -25,6 +25,10 @@ class AppController extends GetxController {
         _notifications = notifications ?? NotificationService(),
         _locationService = locationService ?? LocationService();
 
+  // 认证与启动屏状态
+  final isBootstrapping = true.obs;
+  final isSignedIn = false.obs;
+
   // 底部 4 Tab 索引：0=SOS互助, 1=AED地图, 2=CPR指南, 3=Settings/Profile
   final currentTabIndex = 0.obs;
 
@@ -77,11 +81,15 @@ class AppController extends GetxController {
   }
 
   Future<void> _bootstrap() async {
-    await _notifications.init(onTap: _handleNotificationTap);
-    await Future.wait([
-      _loadLocalPrefs(),
-      refreshAeds(),
-    ]);
+    try {
+      await _notifications.init(onTap: _handleNotificationTap);
+      await Future.wait([
+        _loadLocalPrefs(),
+        refreshAeds(),
+      ]);
+    } finally {
+      isBootstrapping.value = false;
+    }
   }
 
   void _handleNotificationTap(String payload) {
@@ -95,11 +103,91 @@ class AppController extends GetxController {
       final profile = await _store.loadProfile();
       final cert = await _store.loadCertificate();
       final display = await _store.loadDisplayPrefs();
+      final signedIn = await _store.loadSignedIn();
       userProfile.value = profile;
       certificate.value = cert;
       fontScale.value = display.fontScale;
       highContrast.value = display.highContrast;
+      isSignedIn.value = signedIn;
     } catch (_) {}
+  }
+
+  Future<String?> signIn({required String email, required String password}) async {
+    final normalized = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized)) {
+      return 'Please enter a valid email address.';
+    }
+    if (password.length < 6) {
+      return 'Invalid email or password.';
+    }
+    final nextProfile = userProfile.value.copyWith(email: normalized);
+    userProfile.value = nextProfile;
+    isSignedIn.value = true;
+    await _store.saveProfile(nextProfile);
+    await _store.saveSignedIn(true);
+    return null;
+  }
+
+  Future<String?> registerAccount({
+    required String displayName,
+    required String email,
+    required String contactNumber,
+    required String password,
+    required String confirmPassword,
+  }) async {
+    final name = displayName.trim();
+    final normalizedEmail = email.trim().toLowerCase();
+    final digits = contactNumber.replaceAll(RegExp(r'\D'), '');
+    final emailPrefix = normalizedEmail.split('@').first;
+
+    if (name.length < 2) {
+      return 'Enter your full name.';
+    }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalizedEmail)) {
+      return 'Enter a valid email address.';
+    }
+    if (!RegExp(r'^[89]\d{7}$').hasMatch(digits)) {
+      return 'Enter an 8-digit Singapore mobile number starting with 8 or 9.';
+    }
+    if (password.length < 8 || password.length > 128) {
+      return 'Password must be between 8 and 128 characters.';
+    }
+    if (emailPrefix.isNotEmpty && password.toLowerCase().contains(emailPrefix)) {
+      return 'Password cannot contain your email prefix.';
+    }
+    if (password != confirmPassword) {
+      return 'Passwords do not match.';
+    }
+
+    final created = userProfile.value.copyWith(
+      displayName: name,
+      email: normalizedEmail,
+      contactNumber: digits,
+    );
+    userProfile.value = created;
+    certificate.value = certificate.value.copyWith(holderName: name);
+    isSignedIn.value = true;
+    await _store.saveProfile(created);
+    await _store.saveCertificate(certificate.value);
+    await _store.saveSignedIn(true);
+    return null;
+  }
+
+  Future<void> signInAsDemo() async {
+    userProfile.value = LocalStoreService.defaultProfile;
+    certificate.value = LocalStoreService.defaultCertificate;
+    isSignedIn.value = true;
+    await _store.saveProfile(userProfile.value);
+    await _store.saveCertificate(certificate.value);
+    await _store.saveSignedIn(true);
+  }
+
+  Future<void> signOut() async {
+    isSignedIn.value = false;
+    currentTabIndex.value = 0;
+    resetSosFlow();
+    dismissInAppPushBanner();
+    await _store.saveSignedIn(false);
   }
 
   Future<void> refreshAeds() async {
@@ -256,6 +344,9 @@ class AppController extends GetxController {
   /// 点击系统通知或「Simulate Nearby Alert」后进入原版 ChoicePage（Yes / No 施救确认）
   void openConfirmHelpFromNotification() {
     dismissInAppPushBanner();
+    if (!isSignedIn.value) {
+      isSignedIn.value = true;
+    }
     activeIncident.value = const DistressIncident(
       id: 'nearby-400m-001',
       callerName: 'Bystander at Bishan MRT Exit C',

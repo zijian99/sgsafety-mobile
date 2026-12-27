@@ -8,6 +8,7 @@ class LocalStoreService {
   static const _certKey = 'sgsafety_mobile_cert_v2';
   static const _fontScaleKey = 'sgsafety_mobile_font_scale_v1';
   static const _highContrastKey = 'sgsafety_mobile_contrast_v1';
+  static const _signedInKey = 'sgsafety_mobile_signed_in_v1';
 
   static const MobileUserProfile defaultProfile = MobileUserProfile(
     displayName: 'Wei Ming Tan',
@@ -90,6 +91,22 @@ class LocalStoreService {
     } catch (_) {}
   }
 
+  Future<bool> loadSignedIn() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_signedInKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> saveSignedIn(bool signedIn) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_signedInKey, signedIn);
+    } catch (_) {}
+  }
+
   Future<void> resetAll() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -97,6 +114,7 @@ class LocalStoreService {
       await prefs.remove(_certKey);
       await prefs.remove(_fontScaleKey);
       await prefs.remove(_highContrastKey);
+      await prefs.remove(_signedInKey);
     } catch (_) {}
   }
 }

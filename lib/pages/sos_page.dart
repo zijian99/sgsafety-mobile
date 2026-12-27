@@ -141,85 +141,87 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
   Widget _buildIdleView() {
     final nearest = controller.nearestOperationalAed;
     final profile = controller.userProfile.value;
+    final cert = controller.certificate.value;
+    final aedCount = controller.aedUnits.length;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.miku200),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.miku50,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(Icons.bolt_rounded, color: AppColors.miku600),
+        // 1. 实时志愿状态条
+        Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: profile.alertsEnabled ? AppColors.okEmerald : AppColors.warningAmber,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      nearest?.unit.buildingName ?? 'Junction 8 Shopping Centre',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      nearest != null
-                          ? 'Nearest 24h AED · ${AedService.formatDistance(nearest.distanceKm)} · ${nearest.unit.floorLevel}'
-                          : '${profile.district} · S${profile.postalCode}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                    ),
-                  ],
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                '${profile.district} · ${profile.alertRadiusMeters}m Radar ${profile.alertsEnabled ? 'Active' : 'Paused'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.muted,
                 ),
               ),
-              TextButton(
-                onPressed: () => controller.currentTabIndex.value = 1,
-                child: const Text('Map', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.miku50,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: AppColors.miku200),
               ),
-            ],
-          ),
+              child: Text(
+                cert.isCertified ? 'CPR Ready' : 'Volunteer',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.miku700,
+                ),
+              ),
+            ),
+          ],
         ),
 
-        const SizedBox(height: 26),
+        const SizedBox(height: 14),
 
-        // 呼吸波纹 + 长按 1.5s 触发 400m SOS 演练
-        Center(
+        // 2. 核心 SOS 400m 应急求助卡
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white, Color(0xFFFFF8FA)],
+            ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.miku200),
+          ),
           child: Column(
             children: [
-              Text(
-                '${profile.alertRadiusMeters}m Emergency Assist',
-                style: const TextStyle(
-                  fontSize: 22,
+              const Text(
+                'Emergency Assist',
+                style: TextStyle(
+                  fontSize: 20,
                   fontWeight: FontWeight.w900,
                   color: AppColors.ink,
-                  letterSpacing: -0.4,
+                  letterSpacing: -0.3,
                 ),
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'Hold 1.5s to run a simulated volunteer distress broadcast',
+              const SizedBox(height: 4),
+              Text(
+                'Hold 1.5s to alert nearby volunteers within ${profile.alertRadiusMeters}m',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppColors.muted),
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (_) => _startHold(),
@@ -230,16 +232,16 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
                   builder: (context, child) {
                     final haloScale = 0.96 + (_pulseCtrl.value * 0.08);
                     return SizedBox(
-                      width: 214,
-                      height: 214,
+                      width: 190,
+                      height: 190,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
                           Transform.scale(
                             scale: haloScale,
                             child: Container(
-                              width: 210,
-                              height: 210,
+                              width: 186,
+                              height: 186,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: AppColors.emergencyCoral.withValues(
@@ -249,11 +251,11 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
                             ),
                           ),
                           SizedBox(
-                            width: 186,
-                            height: 186,
+                            width: 164,
+                            height: 164,
                             child: CircularProgressIndicator(
                               value: _holdProgress > 0 ? _holdProgress : 1,
-                              strokeWidth: 7,
+                              strokeWidth: 6.5,
                               color: _holdProgress > 0
                                   ? AppColors.emergencyCoral
                                   : AppColors.emergencyCoral.withValues(alpha: 0.22),
@@ -265,8 +267,8 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
                     );
                   },
                   child: Container(
-                    width: 158,
-                    height: 158,
+                    width: 140,
+                    height: 140,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
@@ -277,23 +279,23 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
                       boxShadow: [
                         BoxShadow(
                           color: Color(0x44FF3B6B),
-                          blurRadius: 26,
-                          offset: Offset(0, 12),
+                          blurRadius: 22,
+                          offset: Offset(0, 10),
                         ),
                       ],
                     ),
                     child: const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.emergency_share_rounded, color: Colors.white, size: 38),
-                        SizedBox(height: 6),
+                        Icon(Icons.emergency_share_rounded, color: Colors.white, size: 34),
+                        SizedBox(height: 5),
                         Text(
                           'SOS DRILL',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 20,
+                            fontSize: 18,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 1.1,
+                            letterSpacing: 1.0,
                           ),
                         ),
                         SizedBox(height: 2),
@@ -301,7 +303,7 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
                           'Hold to Alert',
                           style: TextStyle(
                             color: Colors.white70,
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -310,74 +312,221 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               const Text(
-                'Safety guard enabled — never places real 995 calls or SMS',
+                'Demo safety guard — never places real 995 calls or SMS',
                 style: TextStyle(fontSize: 11, color: AppColors.subtle),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
 
-        // 志愿者推送演练卡片（支持触发系统通知栏横幅点击直达，或直接预览两段式接力救援）
+        // 3. 最近 24h AED 快捷行动卡
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.miku50, Colors.white],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.miku200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.miku50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.bolt_rounded, color: AppColors.miku600),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nearest?.unit.buildingName ?? 'Junction 8 Shopping Centre',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          nearest != null
+                              ? 'Nearest 24h AED · ${AedService.formatDistance(nearest.distanceKm)} (~${_estimateWalkMinutes(nearest.distanceKm)} min) · ${nearest.unit.floorLevel}'
+                              : 'Bishan Central · S${profile.postalCode}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: nearest != null
+                          ? () => _openSafeMaps(nearest.unit.lat, nearest.unit.lng)
+                          : () => controller.currentTabIndex.value = 1,
+                      icon: const Icon(Icons.directions_walk_rounded, size: 17),
+                      label: const Text('Walk to AED'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => controller.currentTabIndex.value = 1,
+                      icon: const Icon(Icons.map_outlined, size: 17),
+                      label: Text('$aedCount AEDs'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // 4. 常用急救快捷入口（2 列清爽网格）
+        Row(
+          children: [
+            Expanded(
+              child: _QuickActionCard(
+                icon: Icons.favorite_rounded,
+                accent: AppColors.emergencyCoral,
+                title: '110 BPM CPR',
+                subtitle: 'Metronome & 5 steps',
+                onTap: () => controller.currentTabIndex.value = 2,
+              ),
             ),
-            borderRadius: BorderRadius.circular(22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _QuickActionCard(
+                icon: Icons.verified_rounded,
+                accent: AppColors.okEmerald,
+                title: 'CPR Cert',
+                subtitle: 'Exp ${cert.expiryDate}',
+                onTap: () => controller.currentTabIndex.value = 3,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 14),
+
+        // 5. 新加坡实时社区安全通告（真实场景内容，与官网同步风格）
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.campaign_rounded, size: 18, color: AppColors.warningAmber),
+                    SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        'Singapore Safety Advisories',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const _AdvisoryItem(
+                  badge: 'WARNING',
+                  badgeColor: AppColors.warningAmber,
+                  title: 'Heavy Squall & Flash Ponding Watch',
+                  meta: 'Bukit Timah Canal & Bishan · Avoid low underpasses',
+                ),
+                const Divider(height: 18),
+                const _AdvisoryItem(
+                  badge: 'AED OPS',
+                  badgeColor: AppColors.miku600,
+                  title: 'Heartbeat@Bedok Atrium Unit Servicing',
+                  meta: 'Use Bedok CC Main Lobby (140m east, 24h operational)',
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // 6. 轻量级志愿接单演练条（保留一键演示真机推送与两段接力，不喧宾夺主）
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.miku50,
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.miku200),
           ),
           child: Row(
             children: [
-              Image.asset(AppAssets.heroResponder, height: 88, fit: BoxFit.contain),
-              const SizedBox(width: 14),
-              Expanded(
+              Image.asset(AppAssets.heroResponder, height: 46, fit: BoxFit.contain),
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '400m Volunteer Push',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
+                    Text(
+                      'Volunteer Push Drill',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Trigger a notification alert, tap to confirm, then test 2-leg AED → Casualty relay.',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.35),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: () async {
-                            final msg = await controller.sendNearbyAlertPush();
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(msg), duration: const Duration(seconds: 2)),
-                            );
-                          },
-                          icon: const Icon(Icons.notifications_active_rounded, size: 16),
-                          label: const Text('Send Alert Push'),
-                        ),
-                        OutlinedButton(
-                          onPressed: controller.openConfirmHelpFromNotification,
-                          child: const Text('Open Flow'),
-                        ),
-                      ],
+                    Text(
+                      'Test push & 2-leg relay',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: AppColors.muted),
                     ),
                   ],
                 ),
+              ),
+              TextButton(
+                onPressed: () async {
+                  final msg = await controller.sendNearbyAlertPush();
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(msg), duration: const Duration(seconds: 2)),
+                  );
+                },
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 34),
+                ),
+                child: const Text('Push', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              FilledButton(
+                onPressed: controller.openConfirmHelpFromNotification,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  minimumSize: const Size(0, 34),
+                ),
+                child: const Text('Open', style: TextStyle(fontSize: 12)),
               ),
             ],
           ),
@@ -840,20 +989,20 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
               children: [
                 if (isTwoLegRelay && !isLegOneAed && aed != null) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFFECFDF5),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: const Color(0xFFA7F3D0)),
                     ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(Icons.check_circle_rounded, color: AppColors.okEmerald, size: 15),
                         const SizedBox(width: 6),
-                        Flexible(
+                        Expanded(
                           child: Text(
-                            'AED retrieved (${aed.buildingName}) · Now heading to casualty',
+                            'AED retrieved (${aed.buildingName}) · Heading to casualty',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -980,6 +1129,123 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _QuickActionCard extends StatelessWidget {
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _QuickActionCard({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.miku200),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: accent, size: 19),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AdvisoryItem extends StatelessWidget {
+  final String badge;
+  final Color badgeColor;
+  final String title;
+  final String meta;
+
+  const _AdvisoryItem({
+    required this.badge,
+    required this.badgeColor,
+    required this.title,
+    required this.meta,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: badgeColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                badge,
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: badgeColor),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(meta, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+      ],
     );
   }
 }

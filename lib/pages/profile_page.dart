@@ -739,16 +739,36 @@ class _ProfilePageState extends State<ProfilePage> {
 
           const SizedBox(height: 16),
 
-          OutlinedButton.icon(
-            onPressed: () async {
-              await controller.resetDemoData();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Demo profile, alerts & settings reset.')),
-              );
-            },
-            icon: const Icon(Icons.restart_alt_rounded, size: 18),
-            label: const Text('Reset Demo Data'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await controller.resetDemoData();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Demo profile, alerts & settings reset.')),
+                    );
+                  },
+                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                  label: const Text('Reset Demo'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFF1F4),
+                    foregroundColor: AppColors.emergencyDark,
+                  ),
+                  onPressed: () async {
+                    await controller.signOut();
+                  },
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text('Sign Out'),
+                ),
+              ),
+            ],
           ),
         ],
       );

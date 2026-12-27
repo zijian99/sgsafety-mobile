@@ -8,9 +8,9 @@ Companion to the web landing page and responder workbench at [`zijian99/sgsafety
 
 ## Mobile Screenshots
 
-| 400m SOS Assist Home | Incoming 400m Alert (Yes/No) | 2-Leg AED → Casualty Relay |
+| Sign In & Onboarding | Enriched 400m SOS Home | 2-Leg AED → Casualty Relay |
 | :---: | :---: | :---: |
-| ![SOS Home](docs/screenshots/01-sos-home.png) | ![Nearby Alert](docs/screenshots/02-nearby-alert.png) | ![Two-Leg Relay](docs/screenshots/06-two-leg-relay.png) |
+| ![Sign In](docs/screenshots/00-login.png) | ![SOS Home](docs/screenshots/01-sos-home.png) | ![Two-Leg Relay](docs/screenshots/06-two-leg-relay.png) |
 
 | Live Singapore AED Map | 110 BPM CPR Guide & Hotlines | Grouped Settings & CPR Cert |
 | :---: | :---: | :---: |
@@ -20,8 +20,10 @@ Companion to the web landing page and responder workbench at [`zijian99/sgsafety
 
 ## Key Capabilities
 
-- **400m Cardiac Arrest SOS Drill & Two-Leg AED Relay (`SOS` Tab)**
-  - Hold-to-confirm **1.5s SOS Drill** with breathing pulse animation broadcasts a simulated 400m alert, offers a copyable **SCDF 995 location script**, and an **I Am Safe** dismissal (never invokes `tel:` or `sms:`).
+- **Animated Splash & Volunteer Auth Flow (`SplashPage` → `AuthPage`)**
+  - Mirrors the original Android `CheckLoginStatusActivity`, `LoginActivity`, and `ForgetPasswordActivity` with a branded animated `sgsafety` intro, **Sign In / Create Account** toggle (full name, email, `+65` SG mobile, password + confirm), **Forgot Password** modal sheet, **Auto-fill Demo**, **Quick Enter**, and persisted session (`Sign Out` in Settings).
+- **Enriched 400m SOS Home & Two-Leg AED Relay (`SOS` Tab)**
+  - Even without the volunteer drill bar, the home screen stays purposeful with a **live 400m radar status strip**, **1.5s hold-to-alert SOS Drill** (with copyable **SCDF 995 location script**, never invoking `tel:` or `sms:`), **Nearest 24h AED** one-tap action card (`Walk to AED` & total AED count), **110 BPM CPR** & **CPR Cert** quick tiles, and **Singapore Safety Advisories**.
   - **System Notification & Two-Leg Rescue Flow**: `flutter_local_notifications` fires real high-priority Android/iOS system notifications (with an automatic slide-down banner fallback on Web). Tapping the notification opens **Confirm Help (Yes/No)** → **Choose Role** → **Leg 1 (Pick up Nearest AED)** → tap **AED Retrieved** → **Leg 2 (Deliver AED to Casualty)** with 3-point OpenStreetMap route visualization → **Thank You**.
 - **Live Singapore AED Radar Map (`AED Map` Tab)**
   - Fetches live SCDF AED registry records from `data.gov.sg` (`Postal_Code`, `Building_Name`, `Location_Description`) and blends them with an audited 24-landmark Singapore fallback dataset + 2-digit postal sector coordinate resolver.

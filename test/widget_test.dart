@@ -18,8 +18,7 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('runs full 2-leg AED relay rescue flow (Confirm -> Choose -> Leg 1 -> Leg 2 -> Thank You)',
-      (tester) async {
+  testWidgets('supports Auth quick sign-in and full 2-leg AED relay flow', (tester) async {
     tester.view.physicalSize = const Size(412, 892);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -27,37 +26,40 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    await tester.pumpWidget(const SgSafetyMobileApp());
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpWidget(const SgSafetyMobileApp(skipSplash: true));
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('sgsafety'), findsOneWidget);
+    // 1. Starts on Auth page when signed out
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Quick Enter'), findsOneWidget);
+
+    await tester.tap(find.text('Quick Enter'));
+    await tester.pump(const Duration(milliseconds: 450));
+
+    // 2. Lands on enriched SOS Home
     expect(find.text('SOS DRILL'), findsOneWidget);
-    expect(find.text('Open Flow'), findsOneWidget);
+    expect(find.text('Walk to AED'), findsOneWidget);
 
-    // 1. Open incoming 400m alert confirmation (ChoicePage)
-    await tester.tap(find.text('Open Flow'));
+    // 3. Open 2-leg relay flow from controller (as triggered by push notification / drill bar)
+    final ctrl = Get.find<AppController>();
+    ctrl.openConfirmHelpFromNotification();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Can you help a neighbour nearby?'), findsOneWidget);
 
-    // 2. Confirm Yes -> HelperChoice
     await tester.tap(find.text('Yes, I Can Help'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Choose your rescue role'), findsOneWidget);
 
-    // 3. Choose 2-Leg AED Relay -> Leg 1: Pick up AED
     await tester.tap(find.text('Fetch Nearest 24h AED → Casualty'));
     await tester.pump(const Duration(milliseconds: 350));
-    final ctrl = Get.find<AppController>();
     expect(ctrl.sosStage.value, SosFlowStage.navigatingToAed);
     expect(find.text('AED Retrieved'), findsOneWidget);
 
-    // 4. Mark AED Retrieved -> Leg 2: Deliver to Casualty
     await tester.tap(find.text('AED Retrieved'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(ctrl.sosStage.value, SosFlowStage.navigatingToVictim);
     expect(find.text('Arrived'), findsOneWidget);
 
-    // 5. Mark Arrived -> Thank You
     await tester.tap(find.text('Arrived'));
     await tester.pump(const Duration(milliseconds: 450));
     expect(ctrl.sosStage.value, SosFlowStage.thankYou);
