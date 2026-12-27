@@ -8,28 +8,28 @@ Companion to the web landing page and responder workbench at [`zijian99/sgsafety
 
 ## Mobile Screenshots
 
-| 400m SOS Assist Home | Incoming 400m Volunteer Alert | Live Singapore AED Map |
+| 400m SOS Assist Home | Incoming 400m Alert (Yes/No) | 2-Leg AED → Casualty Relay |
 | :---: | :---: | :---: |
-| ![SOS Home](docs/screenshots/01-sos-home.png) | ![Nearby Alert](docs/screenshots/02-nearby-alert.png) | ![AED Map](docs/screenshots/03-aed-map.png) |
+| ![SOS Home](docs/screenshots/01-sos-home.png) | ![Nearby Alert](docs/screenshots/02-nearby-alert.png) | ![Two-Leg Relay](docs/screenshots/06-two-leg-relay.png) |
 
-| 110 BPM CPR Guide & Hotlines | Volunteer Profile & CPR Cert |
-| :---: | :---: |
-| ![CPR Guide](docs/screenshots/04-cpr-guide.png) | ![Profile](docs/screenshots/05-profile-cpr-cert.png) |
+| Live Singapore AED Map | 110 BPM CPR Guide & Hotlines | Grouped Settings & CPR Cert |
+| :---: | :---: | :---: |
+| ![AED Map](docs/screenshots/03-aed-map.png) | ![CPR Guide](docs/screenshots/04-cpr-guide.png) | ![Settings](docs/screenshots/05-profile-cpr-cert.png) |
 
 ---
 
 ## Key Capabilities
 
-- **400m Cardiac Arrest SOS Drill & Dual-Path Volunteer Dispatch (`SOS` Tab)**
-  - Hold-to-confirm **1.5s SOS Drill** broadcasts a simulated 400m community alert and prepares a one-tap copyable **SCDF 995 location script** (with safety guard — never invokes `tel:` or `sms:` to prevent accidental real emergency calls).
-  - **Volunteer Mode Preview** reproduces the signature two-path rescue workflow: accept an incoming 400m alert, choose **Fetch Nearest 24h AED** or **Go Directly to Start CPR**, follow live OpenStreetMap walking guidance, and complete the mission.
+- **400m Cardiac Arrest SOS Drill & Two-Leg AED Relay (`SOS` Tab)**
+  - Hold-to-confirm **1.5s SOS Drill** with breathing pulse animation broadcasts a simulated 400m alert, offers a copyable **SCDF 995 location script**, and an **I Am Safe** dismissal (never invokes `tel:` or `sms:`).
+  - **System Notification & Two-Leg Rescue Flow**: `flutter_local_notifications` fires real high-priority Android/iOS system notifications (with an automatic slide-down banner fallback on Web). Tapping the notification opens **Confirm Help (Yes/No)** → **Choose Role** → **Leg 1 (Pick up Nearest AED)** → tap **AED Retrieved** → **Leg 2 (Deliver AED to Casualty)** with 3-point OpenStreetMap route visualization → **Thank You**.
 - **Live Singapore AED Radar Map (`AED Map` Tab)**
   - Fetches live SCDF AED registry records from `data.gov.sg` (`Postal_Code`, `Building_Name`, `Location_Description`) and blends them with an audited 24-landmark Singapore fallback dataset + 2-digit postal sector coordinate resolver.
-  - Supports 6-digit Singapore postal lookup (OneMap + local sector fallback), `24h Only` & `Operational` filters, 400m radius overlay, distance ranking, and `https://` Google Maps walking directions.
+  - Supports **GPS Locate Me** (`geolocator`), 6-digit Singapore postal lookup (OneMap + local sector fallback), `24h Only` & `Operational` filters, 400m radius overlay, distance ranking, and `https://` Google Maps walking directions.
 - **Interactive CPR Guide & 110 BPM Metronome (`CPR` Tab)**
-  - 5-step SRFAC-aligned D-R-S-C-AED walkthrough with progress bar, built-in **110 BPM visual chest-compression metronome**, and safe Singapore `995` / `999` / `1777` hotline cards.
-- **Volunteer Profile, CPR Certification & A11y (`Profile` Tab)**
-  - Manage BCLS/CPR certificate details persisted locally via `SharedPreferences`, adjust text scale (`Normal` / `Large` / `XL`), toggle high-contrast borders, and reset demo data anytime.
+  - Smoothly animated 5-step SRFAC-aligned D-R-S-C-AED walkthrough with progress bar, built-in **110 BPM visual chest-compression metronome**, and safe Singapore `995` / `999` / `1777` hotline cards.
+- **Grouped Settings, Certification & About/Legal (`Settings` Tab)**
+  - Mirrors and upgrades the original Android `ManageProfile` & `About` suite: **CPR/BCLS Certificate** (with future-date expiry validation), **Edit Email**, **Contact Number** (SG 8-digit + Demo OTP), **Change Password**, **400m Alert Radius & 3s Delayed Test Push**, **Emergency Contact (ICE)**, **A11y Display Controls**, **About / Terms / Privacy Policy**, and **Reset Demo Data**.
 
 ---
 

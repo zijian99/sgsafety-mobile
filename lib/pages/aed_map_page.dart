@@ -39,6 +39,19 @@ class _AedMapPageState extends State<AedMapPage> {
     );
   }
 
+  Future<void> _handleLocateMe() async {
+    final err = await controller.locateMeWithGps();
+    if (!mounted) return;
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      return;
+    }
+    _mapController.move(
+      LatLng(controller.originLat.value, controller.originLng.value),
+      15.5,
+    );
+  }
+
   Future<void> _launchWalkRoute(AedUnit unit) async {
     final uri = AedService.buildGoogleMapsUri(unit.lat, unit.lng);
     if (uri.scheme != 'https') return;
@@ -98,6 +111,18 @@ class _AedMapPageState extends State<AedMapPage> {
                     FilledButton(
                       onPressed: _handlePostalSearch,
                       child: const Text('Locate'),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton.filledTonal(
+                      onPressed: controller.isLocatingGps.value ? null : _handleLocateMe,
+                      tooltip: 'Use current GPS',
+                      icon: controller.isLocatingGps.value
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.my_location_rounded, color: AppColors.miku700),
                     ),
                   ],
                 ),
@@ -232,7 +257,8 @@ class _AedMapPageState extends State<AedMapPage> {
                     _mapController.move(LatLng(item.unit.lat, item.unit.lng), 15.8);
                   },
                   borderRadius: BorderRadius.circular(18),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: isSelected ? AppColors.miku50 : Colors.white,

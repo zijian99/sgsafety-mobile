@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sgsafety_mobile/controllers/app_controller.dart';
 import 'package:sgsafety_mobile/models/sos_alert.dart';
 import 'package:sgsafety_mobile/services/aed_service.dart';
@@ -18,23 +18,33 @@ class SosPage extends StatefulWidget {
   State<SosPage> createState() => _SosPageState();
 }
 
-class _SosPageState extends State<SosPage> {
+class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
   final AppController controller = Get.find<AppController>();
 
   double _holdProgress = 0;
   Timer? _holdTimer;
+  late final AnimationController _pulseCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat(reverse: true);
+  }
 
   @override
   void dispose() {
     _holdTimer?.cancel();
+    _pulseCtrl.dispose();
     super.dispose();
   }
 
   void _startHold() {
     _holdTimer?.cancel();
     setState(() => _holdProgress = 0.05);
-    const tick = Duration(milliseconds: 30);
-    _holdTimer = Timer.periodic(tick, (timer) {
+    _holdTimer = Timer.periodic(const Duration(milliseconds: 30), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
@@ -67,9 +77,7 @@ class _SosPageState extends State<SosPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          '995 script copied. Safety guard active — no real call or SMS was sent.',
-        ),
+        content: Text('995 script copied. Safety guard active — no real call or SMS was sent.'),
       ),
     );
   }
@@ -87,21 +95,46 @@ class _SosPageState extends State<SosPage> {
     }
   }
 
+  int _estimateWalkMinutes(double km) => (km * 12).ceil().clamp(1, 30);
+
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      switch (controller.sosStage.value) {
+      final stage = controller.sosStage.value;
+      Widget view;
+      switch (stage) {
         case SosFlowStage.idle:
-          return _buildIdleView();
+          view = _buildIdleView();
         case SosFlowStage.sosBroadcasted:
-          return _buildBroadcastedView();
-        case SosFlowStage.incomingAlert:
-          return _buildIncomingAlertView();
-        case SosFlowStage.navigating:
-          return _buildNavigatingView();
+          view = _buildBroadcastedView();
+        case SosFlowStage.confirmHelp:
+          view = _buildConfirmHelpView();
+        case SosFlowStage.chooseMission:
+          view = _buildChooseMissionView();
+        case SosFlowStage.navigatingToAed:
+          view = _buildRelayNavigationView(isLegOneAed: true);
+        case SosFlowStage.navigatingToVictim:
+          view = _buildRelayNavigationView(isLegOneAed: false);
         case SosFlowStage.thankYou:
-          return _buildThankYouView();
+          view = _buildThankYouView();
       }
+
+      return AnimatedSwitcher(
+        duration: const Duration(milliseconds: 280),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, anim) {
+          final offset = Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(anim);
+          return FadeTransition(
+            opacity: anim,
+            child: SlideTransition(position: offset, child: child),
+          );
+        },
+        child: KeyedSubtree(key: ValueKey(stage), child: view),
+      );
     });
   }
 
@@ -112,7 +145,6 @@ class _SosPageState extends State<SosPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       children: [
-        // 顶部精简位置与最近 AED 摘要
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -150,7 +182,7 @@ class _SosPageState extends State<SosPage> {
                     Text(
                       nearest != null
                           ? 'Nearest 24h AED · ${AedService.formatDistance(nearest.distanceKm)} · ${nearest.unit.floorLevel}'
-                          : 'Bishan Central · S${profile.postalCode}',
+                          : '${profile.district} · S${profile.postalCode}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12, color: AppColors.muted),
@@ -166,15 +198,15 @@ class _SosPageState extends State<SosPage> {
           ),
         ),
 
-        const SizedBox(height: 28),
+        const SizedBox(height: 26),
 
-        // 核心主角：长按 1.5s 触发 400m 互助求助演练按钮
+        // 呼吸波纹 + 长按 1.5s 触发 400m SOS 演练
         Center(
           child: Column(
             children: [
-              const Text(
-                '400m Emergency Assist',
-                style: TextStyle(
+              Text(
+                '${profile.alertRadiusMeters}m Emergency Assist',
+                style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
                   color: AppColors.ink,
@@ -183,90 +215,102 @@ class _SosPageState extends State<SosPage> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Hold 1.5s to run a simulated 400m volunteer alert',
+                'Hold 1.5s to run a simulated volunteer distress broadcast',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppColors.muted),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (_) => _startHold(),
                 onTapUp: (_) => _cancelHold(),
                 onTapCancel: _cancelHold,
-                child: SizedBox(
-                  width: 210,
-                  height: 210,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 210,
-                        height: 210,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.emergencyCoral.withValues(alpha: 0.08),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 186,
-                        height: 186,
-                        child: CircularProgressIndicator(
-                          value: _holdProgress > 0 ? _holdProgress : 1,
-                          strokeWidth: 7,
-                          color: _holdProgress > 0
-                              ? AppColors.emergencyCoral
-                              : AppColors.emergencyCoral.withValues(alpha: 0.22),
-                        ),
-                      ),
-                      Container(
-                        width: 158,
-                        height: 158,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFFFF5C85), AppColors.emergencyCoral],
+                child: AnimatedBuilder(
+                  animation: _pulseCtrl,
+                  builder: (context, child) {
+                    final haloScale = 0.96 + (_pulseCtrl.value * 0.08);
+                    return SizedBox(
+                      width: 214,
+                      height: 214,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Transform.scale(
+                            scale: haloScale,
+                            child: Container(
+                              width: 210,
+                              height: 210,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.emergencyCoral.withValues(
+                                  alpha: 0.07 + (1 - _pulseCtrl.value) * 0.06,
+                                ),
+                              ),
+                            ),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Color(0x44FF3B6B),
-                              blurRadius: 26,
-                              offset: Offset(0, 12),
+                          SizedBox(
+                            width: 186,
+                            height: 186,
+                            child: CircularProgressIndicator(
+                              value: _holdProgress > 0 ? _holdProgress : 1,
+                              strokeWidth: 7,
+                              color: _holdProgress > 0
+                                  ? AppColors.emergencyCoral
+                                  : AppColors.emergencyCoral.withValues(alpha: 0.22),
                             ),
-                          ],
-                        ),
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.emergency_share_rounded, color: Colors.white, size: 38),
-                            SizedBox(height: 6),
-                            Text(
-                              'SOS DRILL',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.1,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Hold to Alert',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                          child!,
+                        ],
                       ),
-                    ],
+                    );
+                  },
+                  child: Container(
+                    width: 158,
+                    height: 158,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFFF5C85), AppColors.emergencyCoral],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x44FF3B6B),
+                          blurRadius: 26,
+                          offset: Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.emergency_share_rounded, color: Colors.white, size: 38),
+                        SizedBox(height: 6),
+                        Text(
+                          'SOS DRILL',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Hold to Alert',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               const Text(
                 'Safety guard enabled — never places real 995 calls or SMS',
                 style: TextStyle(fontSize: 11, color: AppColors.subtle),
@@ -275,9 +319,9 @@ class _SosPageState extends State<SosPage> {
           ),
         ),
 
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
 
-        // 志愿者接单演练入口（还原原版 Android App 核心双路径互助闭环）
+        // 志愿者推送演练卡片（支持触发系统通知栏横幅点击直达，或直接预览两段式接力救援）
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -291,14 +335,14 @@ class _SosPageState extends State<SosPage> {
           ),
           child: Row(
             children: [
-              Image.asset(AppAssets.heroResponder, height: 86, fit: BoxFit.contain),
+              Image.asset(AppAssets.heroResponder, height: 88, fit: BoxFit.contain),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Volunteer Mode Preview',
+                      '400m Volunteer Push',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
@@ -307,14 +351,30 @@ class _SosPageState extends State<SosPage> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Test receiving a 400m alert and choosing Fetch AED or Go for CPR.',
+                      'Trigger a notification alert, tap to confirm, then test 2-leg AED → Casualty relay.',
                       style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.35),
                     ),
                     const SizedBox(height: 10),
-                    FilledButton.icon(
-                      onPressed: controller.simulateIncomingNearbyAlert,
-                      icon: const Icon(Icons.notifications_active_rounded, size: 17),
-                      label: const Text('Simulate Nearby Alert'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () async {
+                            final msg = await controller.sendNearbyAlertPush();
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(msg), duration: const Duration(seconds: 2)),
+                            );
+                          },
+                          icon: const Icon(Icons.notifications_active_rounded, size: 16),
+                          label: const Text('Send Alert Push'),
+                        ),
+                        OutlinedButton(
+                          onPressed: controller.openConfirmHelpFromNotification,
+                          child: const Text('Open Flow'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -363,7 +423,7 @@ class _SosPageState extends State<SosPage> {
               ),
               const SizedBox(height: 10),
               Text(
-                '${incident.notifiedVolunteers} certified volunteers within 400m of ${incident.locationLabel} were alerted.',
+                '${incident.notifiedVolunteers} certified volunteers near ${incident.locationLabel} have been notified.',
                 style: const TextStyle(fontSize: 14, color: AppColors.ink, height: 1.4),
               ),
               const SizedBox(height: 16),
@@ -395,24 +455,22 @@ class _SosPageState extends State<SosPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: AppColors.emergencyCoral),
-                      onPressed: () => _copy995Script(incident),
-                      icon: const Icon(Icons.copy_rounded, size: 17),
-                      label: const Text('Copy 995 Script'),
-                    ),
-                  ),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.emergencyCoral),
+                  onPressed: () => _copy995Script(incident),
+                  icon: const Icon(Icons.copy_rounded, size: 17),
+                  label: const Text('Copy 995 Location Script'),
+                ),
               ),
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton(
+                child: OutlinedButton.icon(
                   onPressed: controller.resetSosFlow,
-                  child: const Text('End Drill & Return'),
+                  icon: const Icon(Icons.verified_user_rounded, size: 17),
+                  label: const Text('I Am Safe · End Alert'),
                 ),
               ),
             ],
@@ -422,16 +480,16 @@ class _SosPageState extends State<SosPage> {
     );
   }
 
-  Widget _buildIncomingAlertView() {
+  /// 还原原版 ChoicePageActivity：点开通知后先确认 Yes / No 是否能前往施救
+  Widget _buildConfirmHelpView() {
     final incident = controller.activeIncident.value;
     if (incident == null) return _buildIdleView();
-    final nearest = controller.nearestOperationalAed;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
@@ -472,13 +530,22 @@ class _SosPageState extends State<SosPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              Text(
-                incident.locationLabel,
-                style: const TextStyle(
-                  fontSize: 19,
+              const SizedBox(height: 16),
+              const Text(
+                'Can you help a neighbour nearby?',
+                style: TextStyle(
+                  fontSize: 21,
                   fontWeight: FontWeight.w900,
                   color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${incident.locationLabel} (S${incident.postalCode})',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.miku700,
                 ),
               ),
               const SizedBox(height: 6),
@@ -486,34 +553,22 @@ class _SosPageState extends State<SosPage> {
                 incident.summary,
                 style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.45),
               ),
-              const SizedBox(height: 20),
-              const Text(
-                'Choose how you want to help',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink),
-              ),
-              const SizedBox(height: 12),
-              _MissionOptionTile(
-                icon: Icons.bolt_rounded,
-                accent: AppColors.miku600,
-                title: 'Fetch Nearest 24h AED',
-                subtitle: nearest != null
-                    ? '${nearest.unit.buildingName} (${AedService.formatDistance(nearest.distanceKm)}) → Casualty'
-                    : 'Route via nearest operational AED',
-                onTap: () => controller.acceptHelperMission(HelperMissionType.fetchAed),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.emergencyCoral),
+                  onPressed: controller.confirmCanHelp,
+                  icon: const Icon(Icons.volunteer_activism_rounded, size: 18),
+                  label: const Text('Yes, I Can Help'),
+                ),
               ),
               const SizedBox(height: 10),
-              _MissionOptionTile(
-                icon: Icons.favorite_rounded,
-                accent: AppColors.emergencyCoral,
-                title: 'Go Directly to Start CPR',
-                subtitle: 'Shortest walking route to casualty (${incident.distanceMeters}m)',
-                onTap: () => controller.acceptHelperMission(HelperMissionType.performCpr),
-              ),
-              const SizedBox(height: 14),
-              Center(
-                child: TextButton(
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
                   onPressed: controller.resetSosFlow,
-                  child: const Text('Dismiss Alert'),
+                  child: const Text('No, Unable Right Now'),
                 ),
               ),
             ],
@@ -523,52 +578,174 @@ class _SosPageState extends State<SosPage> {
     );
   }
 
-  Widget _buildNavigatingView() {
+  /// 还原原版 HelperChoiceActivity：确认帮忙后选择「两段接力取 AED 送达」或「直奔做 CPR」
+  Widget _buildChooseMissionView() {
     final incident = controller.activeIncident.value;
-    final mission = controller.chosenMission.value;
-    if (incident == null || mission == null) return _buildIdleView();
-
+    if (incident == null) return _buildIdleView();
     final nearest = controller.nearestOperationalAed;
-    final isAedMission = mission == HelperMissionType.fetchAed && nearest != null;
-    final targetLat = isAedMission ? nearest.unit.lat : incident.lat;
-    final targetLng = isAedMission ? nearest.unit.lng : incident.lng;
-    final targetTitle = isAedMission ? nearest.unit.buildingName : incident.locationLabel;
-    final targetSubtitle = isAedMission
-        ? '${nearest.unit.floorLevel} · ${nearest.unit.locationDescription}'
-        : 'Casualty location · S${incident.postalCode}';
-
-    final origin = LatLng(controller.originLat.value, controller.originLng.value);
-    final dest = LatLng(targetLat, targetLng);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       children: [
-        Row(
-          children: [
-            Icon(
-              isAedMission ? Icons.bolt_rounded : Icons.favorite_rounded,
-              color: isAedMission ? AppColors.miku600 : AppColors.emergencyCoral,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                isAedMission ? 'Mission: Retrieve Nearest AED' : 'Mission: Go Directly for CPR',
-                style: const TextStyle(
-                  fontSize: 17,
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.miku300, width: 1.4),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Choose your rescue role',
+                style: TextStyle(
+                  fontSize: 20,
                   fontWeight: FontWeight.w900,
                   color: AppColors.ink,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                'Casualty at ${incident.locationLabel} (${incident.distanceMeters}m away)',
+                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
+              const SizedBox(height: 18),
+              _MissionOptionTile(
+                icon: Icons.bolt_rounded,
+                accent: AppColors.miku600,
+                badge: '2-Leg Relay',
+                title: 'Fetch Nearest 24h AED → Casualty',
+                subtitle: nearest != null
+                    ? 'Leg 1: ${nearest.unit.buildingName} (${AedService.formatDistance(nearest.distanceKm)}) → Leg 2: Deliver to casualty'
+                    : 'Leg 1: Pick up AED → Leg 2: Deliver to casualty',
+                onTap: () => controller.acceptHelperMission(HelperMissionType.fetchAed),
+              ),
+              const SizedBox(height: 12),
+              _MissionOptionTile(
+                icon: Icons.favorite_rounded,
+                accent: AppColors.emergencyCoral,
+                badge: 'Direct',
+                title: 'Go Directly to Start CPR',
+                subtitle: 'Shortest route straight to casualty (${incident.distanceMeters}m)',
+                onTap: () => controller.acceptHelperMission(HelperMissionType.performCpr),
+              ),
+              const SizedBox(height: 14),
+              Center(
+                child: TextButton(
+                  onPressed: controller.resetSosFlow,
+                  child: const Text('Cancel Mission'),
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  /// 两段式接力地图导航：
+  /// - Leg 1 (isLegOneAed = true)：当前位置 → 最近 AED，同时在地图上标出伤者与后续路线，点击「AED Retrieved」切入 Leg 2
+  /// - Leg 2 (isLegOneAed = false)：AED/当前位置 → 伤者位置，点击「Arrived & Handover」进入 Thank You
+  Widget _buildRelayNavigationView({required bool isLegOneAed}) {
+    final incident = controller.activeIncident.value;
+    if (incident == null) return _buildIdleView();
+
+    final isTwoLegRelay = controller.chosenMission.value == HelperMissionType.fetchAed;
+    final aed = controller.retrievedAed.value ?? controller.nearestOperationalAed?.unit;
+
+    final userPoint = LatLng(controller.originLat.value, controller.originLng.value);
+    final victimPoint = LatLng(incident.lat, incident.lng);
+    final aedPoint = aed != null ? LatLng(aed.lat, aed.lng) : userPoint;
+
+    final activeStart = (isTwoLegRelay && !isLegOneAed) ? aedPoint : userPoint;
+    final activeDest = (isTwoLegRelay && isLegOneAed) ? aedPoint : victimPoint;
+    final activeDistKm = AedService.haversineKm(
+      activeStart.latitude,
+      activeStart.longitude,
+      activeDest.latitude,
+      activeDest.longitude,
+    );
+    final etaMins = _estimateWalkMinutes(activeDistKm);
+
+    final targetTitle = (isTwoLegRelay && isLegOneAed && aed != null)
+        ? aed.buildingName
+        : incident.locationLabel;
+    final targetSubtitle = (isTwoLegRelay && isLegOneAed && aed != null)
+        ? '${aed.floorLevel} · ${aed.locationDescription}'
+        : 'Deliver help to casualty · S${incident.postalCode}';
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+      children: [
+        // 两段接力进度指示条
+        if (isTwoLegRelay) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.miku200),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _StepChip(
+                      label: '1. Pick up AED',
+                      active: isLegOneAed,
+                      done: !isLegOneAed,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.subtle),
+                    ),
+                    _StepChip(
+                      label: '2. Deliver to Casualty',
+                      active: !isLegOneAed,
+                      done: false,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: isLegOneAed ? 0.45 : 0.9,
+                    minHeight: 6,
+                    backgroundColor: AppColors.miku100,
+                    color: isLegOneAed ? AppColors.miku500 : AppColors.emergencyCoral,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ] else ...[
+          const Row(
+            children: [
+              Icon(Icons.favorite_rounded, color: AppColors.emergencyCoral),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Direct CPR Route to Casualty',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.ink),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // 三点接力地图（当前位置 + AED + 伤者 + 两段路线）
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: SizedBox(
-            height: 290,
+            height: 280,
             child: FlutterMap(
-              options: MapOptions(initialCenter: dest, initialZoom: 16),
+              key: ValueKey('relay-map-$isLegOneAed'),
+              options: MapOptions(initialCenter: activeDest, initialZoom: 16.2),
               children: [
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -577,10 +754,10 @@ class _SosPageState extends State<SosPage> {
                 CircleLayer(
                   circles: [
                     CircleMarker(
-                      point: origin,
+                      point: victimPoint,
                       radius: 400,
                       useRadiusInMeter: true,
-                      color: AppColors.miku400.withValues(alpha: 0.14),
+                      color: AppColors.miku400.withValues(alpha: 0.12),
                       borderColor: AppColors.miku500,
                       borderStrokeWidth: 1.5,
                     ),
@@ -588,19 +765,29 @@ class _SosPageState extends State<SosPage> {
                 ),
                 PolylineLayer(
                   polylines: [
+                    if (isTwoLegRelay && aed != null)
+                      Polyline(
+                        points: [userPoint, aedPoint],
+                        color: isLegOneAed
+                            ? AppColors.miku600
+                            : AppColors.okEmerald.withValues(alpha: 0.55),
+                        strokeWidth: isLegOneAed ? 4.5 : 3,
+                      ),
                     Polyline(
-                      points: [origin, dest],
-                      color: isAedMission ? AppColors.miku600 : AppColors.emergencyCoral,
-                      strokeWidth: 4,
+                      points: [isTwoLegRelay ? aedPoint : userPoint, victimPoint],
+                      color: isLegOneAed
+                          ? AppColors.emergencyCoral.withValues(alpha: 0.45)
+                          : AppColors.emergencyCoral,
+                      strokeWidth: isLegOneAed ? 3 : 4.5,
                     ),
                   ],
                 ),
                 MarkerLayer(
                   markers: [
                     Marker(
-                      point: origin,
-                      width: 28,
-                      height: 28,
+                      point: userPoint,
+                      width: 24,
+                      height: 24,
                       child: Container(
                         decoration: BoxDecoration(
                           color: AppColors.miku600,
@@ -609,21 +796,31 @@ class _SosPageState extends State<SosPage> {
                         ),
                       ),
                     ),
+                    if (isTwoLegRelay && aed != null)
+                      Marker(
+                        point: aedPoint,
+                        width: isLegOneAed ? 36 : 30,
+                        height: isLegOneAed ? 36 : 30,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.okEmerald,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                          ),
+                          child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 17),
+                        ),
+                      ),
                     Marker(
-                      point: dest,
-                      width: 36,
-                      height: 36,
+                      point: victimPoint,
+                      width: !isLegOneAed ? 38 : 30,
+                      height: !isLegOneAed ? 38 : 30,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: isAedMission ? AppColors.okEmerald : AppColors.emergencyCoral,
+                          color: AppColors.emergencyCoral,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 3),
                         ),
-                        child: Icon(
-                          isAedMission ? Icons.bolt_rounded : Icons.favorite_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
+                        child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 17),
                       ),
                     ),
                   ],
@@ -632,20 +829,74 @@ class _SosPageState extends State<SosPage> {
             ),
           ),
         ),
+
         const SizedBox(height: 14),
+
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  targetTitle,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
+                if (isTwoLegRelay && !isLegOneAed && aed != null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_circle_rounded, color: AppColors.okEmerald, size: 15),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'AED retrieved (${aed.buildingName}) · Now heading to casualty',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.okEmerald,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(height: 10),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        targetTitle,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.miku50,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${AedService.formatDistance(activeDistKm)} · ~$etaMins min',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.miku700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(targetSubtitle, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
@@ -654,18 +905,27 @@ class _SosPageState extends State<SosPage> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _openSafeMaps(targetLat, targetLng),
+                        onPressed: () => _openSafeMaps(activeDest.latitude, activeDest.longitude),
                         icon: const Icon(Icons.directions_walk_rounded, size: 18),
                         label: const Text('Google Maps'),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () => controller.completeHelperMission(),
-                        icon: const Icon(Icons.check_circle_rounded, size: 18),
-                        label: const Text('Arrived'),
-                      ),
+                      child: isLegOneAed
+                          ? FilledButton.icon(
+                              onPressed: controller.markAedRetrieved,
+                              icon: const Icon(Icons.bolt_rounded, size: 18),
+                              label: const Text('AED Retrieved'),
+                            )
+                          : FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.emergencyCoral,
+                              ),
+                              onPressed: () => controller.completeHelperMission(),
+                              icon: const Icon(Icons.check_circle_rounded, size: 18),
+                              label: const Text('Arrived'),
+                            ),
                     ),
                   ],
                 ),
@@ -679,6 +939,7 @@ class _SosPageState extends State<SosPage> {
 
   Widget _buildThankYouView() {
     final drills = controller.userProfile.value.completedDrills;
+    final summary = controller.lastMissionSummary.value;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -696,9 +957,20 @@ class _SosPageState extends State<SosPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Community response drill logged. You have now completed $drills readiness missions in sgsafety.',
+              summary.isNotEmpty
+                  ? summary
+                  : 'Community response mission logged ($drills completed).',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, color: AppColors.muted, height: 1.45),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Total readiness missions completed: $drills',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.miku700,
+              ),
             ),
             const SizedBox(height: 22),
             FilledButton(
@@ -712,9 +984,52 @@ class _SosPageState extends State<SosPage> {
   }
 }
 
+class _StepChip extends StatelessWidget {
+  final String label;
+  final bool active;
+  final bool done;
+
+  const _StepChip({
+    required this.label,
+    required this.active,
+    required this.done,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = done
+        ? const Color(0xFFECFDF5)
+        : active
+            ? AppColors.miku50
+            : const Color(0xFFF1F5F9);
+    final fg = done
+        ? AppColors.okEmerald
+        : active
+            ? AppColors.miku700
+            : AppColors.muted;
+
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(
+          done ? '✓ $label' : label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg),
+        ),
+      ),
+    );
+  }
+}
+
 class _MissionOptionTile extends StatelessWidget {
   final IconData icon;
   final Color accent;
+  final String badge;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -722,6 +1037,7 @@ class _MissionOptionTile extends StatelessWidget {
   const _MissionOptionTile({
     required this.icon,
     required this.accent,
+    required this.badge,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -731,22 +1047,22 @@ class _MissionOptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.canvas,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.miku200),
         ),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(icon, color: accent),
             ),
@@ -755,22 +1071,44 @@ class _MissionOptionTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          badge,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.35),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 4),
             const Icon(Icons.chevron_right_rounded, color: AppColors.miku600),
           ],
         ),

@@ -4,16 +4,21 @@ import 'package:sgsafety_mobile/models/sos_alert.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalStoreService {
-  static const _profileKey = 'sgsafety_mobile_profile_v1';
-  static const _certKey = 'sgsafety_mobile_cert_v1';
+  static const _profileKey = 'sgsafety_mobile_profile_v2';
+  static const _certKey = 'sgsafety_mobile_cert_v2';
   static const _fontScaleKey = 'sgsafety_mobile_font_scale_v1';
   static const _highContrastKey = 'sgsafety_mobile_contrast_v1';
 
   static const MobileUserProfile defaultProfile = MobileUserProfile(
     displayName: 'Wei Ming Tan',
     email: 'volunteer@sgsafety.sg',
+    contactNumber: '91234567',
     district: 'Bishan Central',
     postalCode: '579837',
+    iceContactName: 'Mei Ling Tan',
+    iceContactPhone: '98765432',
+    alertsEnabled: true,
+    alertRadiusMeters: 400,
     completedDrills: 3,
   );
 
@@ -34,9 +39,7 @@ class LocalStoreService {
       if (map is Map<String, dynamic>) {
         return MobileUserProfile.fromJson(map);
       }
-    } catch (_) {
-      // 存储不可用时回退默认 Demo 档案
-    }
+    } catch (_) {}
     return defaultProfile;
   }
 
